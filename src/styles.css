@@ -1,0 +1,384 @@
+/* 1. 全局变量定义（新增，统一样式维护） */
+:root {
+  --primary-500: #4f46e5; /* 用户气泡主色（沿用原主色） */
+  --primary-600: #4338ca; /* 用户气泡 hover 加深色 */
+  --primary-300: #c7d2fe; /* 浅色辅助色 */
+  --ai-500: #06b6d4; /* AI 头像主色（沿用原主色） */
+  --ai-600: #0891b2; /* AI 头像 hover 加深色 */
+  --ai-bg: #f8fafc; /* AI 气泡底色（沿用原底色） */
+  --ai-bg-hover: #f1f5f9; /* AI 气泡 hover 底色（新增） */
+  --gray-100: #f5f7fb; /* 页面背景色（沿用原背景） */
+  --gray-200: #eee; /* 分割线色（沿用原有） */
+  --gray-300: #ddd; /* 输入框边框色（沿用原有） */
+  --gray-500: #6b7280; /* 辅助文字色（思路、时间戳） */
+  --gray-800: #0f172a; /* 主文字色（沿用原有） */
+  --code-bg: rgba(0, 0, 0, 0.06); /* 代码块背景（优化原有透明度） */
+  --shadow-sm: 0 2px 8px rgba(20, 20, 50, 0.04); /* 小阴影（新增） */
+  --shadow-md: 0 4px 12px rgba(20, 20, 50, 0.08); /* 中阴影（新增） */
+  --radius-sm: 8px; /* 小圆角（沿用原有） */
+  --radius-md: 14px; /* 中圆角（沿用原有） */
+  --radius-lg: 20px; /* 大圆角（新增） */
+  --avatar-size: 36px; /* 头像尺寸（沿用原有） */
+  --spacing-xs: 4px; /* 超小间距（新增） */
+  --spacing-sm: 8px; /* 小间距（沿用原有） */
+  --spacing-md: 12px; /* 中间距（新增） */
+}
+
+/* 2. 全局基础样式（整合原有+优化） */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0; /* 补充原有未写的padding重置 */
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, Helvetica, sans-serif; /* 优化字体栈 */
+  margin: 0;
+  padding: 0;
+  background: var(--gray-100); /* 沿用原背景色 */
+  color: var(--gray-800); /* 新增文字主色 */
+  line-height: 1.5; /* 优化行高，提升可读性 */
+}
+
+.app {
+  max-width: 720px;
+  margin: 24px auto; /* 优化上下边距（原32px→24px） */
+  background: white;
+  border-radius: var(--radius-lg); /* 优化圆角（原8px→20px） */
+  box-shadow: var(--shadow-md); /* 优化阴影（原0 6px 18px→0 4px 12px） */
+  overflow: hidden;
+  transition: box-shadow 0.3s ease; /* 新增阴影过渡 */
+}
+
+.app:hover {
+  box-shadow: 0 8px 24px rgba(20, 20, 50, 0.1); /* 新增hover阴影增强 */
+}
+
+/* 3. 头部样式（整合原有+优化） */
+.header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--gray-200); /* 沿用原分割线色 */
+  font-weight: 600;
+  color: var(--gray-800); /* 新增文字色 */
+  display: flex; /* 新增flex布局，支持会话ID+清除按钮 */
+  justify-content: space-between; /* 新增两端对齐 */
+  align-items: center; /* 新增垂直居中 */
+  background: linear-gradient(180deg, #fff, #fafbfc); /* 新增轻微渐变 */
+}
+
+/* 头部清除按钮样式（新增，适配原有交互） */
+.header .clear-btn {
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--gray-300);
+  background: #fff;
+  color: var(--gray-500);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.header .clear-btn:hover {
+  background: var(--gray-100);
+  color: var(--primary-500);
+  border-color: var(--primary-300);
+}
+
+/* 4. 聊天窗口样式（整合原有+优化） */
+.chat-window {
+  height: 60vh; /* 保留原有高度 */
+  padding: 20px 16px; /* 优化内边距（原16px→20px上） */
+  overflow: auto; /* 保留原有滚动 */
+  scroll-behavior: smooth; /* 新增平滑滚动 */
+}
+
+/* 自定义滚动条（新增，提升美观度） */
+.chat-window::-webkit-scrollbar {
+  width: 6px;
+}
+
+.chat-window::-webkit-scrollbar-track {
+  background: var(--gray-100);
+  border-radius: 10px;
+}
+
+.chat-window::-webkit-scrollbar-thumb {
+  background: var(--gray-300);
+  border-radius: 10px;
+  transition: background 0.2s ease;
+}
+
+.chat-window::-webkit-scrollbar-thumb:hover {
+  background: var(--gray-500);
+}
+
+/* 5. 消息容器样式（整合原有+优化） */
+.msg {
+  margin-bottom: 16px; /* 优化间距（原14px→16px） */
+  display: flex;
+  align-items: flex-end;
+  animation: fadeInUp 0.3s ease forwards; /* 新增消息入场动画 */
+  opacity: 0;
+  transform: translateY(8px);
+  --i: 1; /* 新增索引变量，用于动画延迟 */
+}
+
+/* 消息动画延迟（新增，避免同时入场拥挤） */
+.msg:nth-child(1) { --i: 1; }
+.msg:nth-child(2) { --i: 2; }
+.msg:nth-child(3) { --i: 3; }
+.msg:nth-child(4) { --i: 4; }
+.msg:nth-child(n+5) { --i: 5; } /* 第5个及以后统一延迟 */
+.msg { animation-delay: calc(var(--i) * 0.05s); }
+
+.msg.user {
+  justify-content: flex-end; /* 保留原有用户消息右对齐 */
+}
+
+/* 6. 头像样式（整合原有+优化） */
+.avatar {
+  width: var(--avatar-size);
+  height: var(--avatar-size);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: var(--spacing-sm);
+  font-size: 13px;
+  color: #fff;
+  flex-shrink: 0;
+  font-weight: 600; /* 新增字体加粗 */
+  transition: transform 0.2s ease; /* 新增hover动效过渡 */
+}
+
+.avatar:hover {
+  transform: scale(1.05); /* 新增头像hover放大 */
+}
+
+.avatar.user {
+  background: linear-gradient(135deg, var(--primary-500), var(--primary-600)); /* 优化渐变（原#4f46e5,#6366f1→统一变量） */
+  margin-left: var(--spacing-sm);
+  margin-right: 0; /* 保留原有用户头像边距 */
+}
+
+.avatar.assistant {
+  background: linear-gradient(135deg, var(--ai-500), var(--ai-600)); /* 优化渐变（原#06b6d4,#0ea5a0→统一变量） */
+}
+
+/* 7. 消息气泡样式（整合原有+优化） */
+.bubble {
+  max-width: 75%; /* 保留原有最大宽度 */
+  padding: 12px 16px; /* 优化内边距（原12px 14px→12px 16px） */
+  border-radius: var(--radius-md); /* 保留原有中圆角 */
+  background: var(--ai-bg); /* 沿用原AI气泡底色 */
+  box-shadow: var(--shadow-sm); /* 优化阴影（原0 4px 10px→0 2px 8px） */
+  color: var(--gray-800); /* 沿用原文字色 */
+  word-break: break-word;
+  white-space: pre-wrap;
+  transition: all 0.2s ease; /* 新增过渡效果 */
+  font-size: 14px; /* 统一字体大小（新增） */
+}
+
+/* AI气泡hover效果（新增） */
+.bubble:not(.user):hover {
+  background: var(--ai-bg-hover);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+}
+
+/* 用户气泡样式（整合原有+优化） */
+.msg.user .bubble {
+  background: linear-gradient(135deg, var(--primary-500), var(--primary-600)); /* 优化渐变（原#4f46e5,#6366f1→统一变量） */
+  color: white; /* 保留原有白色文字 */
+  border-radius: var(--radius-md) 4px var(--radius-md) var(--radius-md); /* 优化圆角方向（更符合用户习惯） */
+}
+
+/* 用户气泡hover效果（新增） */
+.msg.user .bubble:hover {
+  background: linear-gradient(135deg, var(--primary-600), #3730a3);
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.15);
+  transform: translateY(-1px);
+}
+
+/* 8. 代码块样式（整合原有+优化） */
+.bubble .content code, 
+.bubble .content pre {
+  background: var(--code-bg); /* 优化背景（原0.04→0.06透明度） */
+  border-radius: 6px; /* 保留原有圆角 */
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", "Helvetica Neue", monospace; /* 保留原有字体 */
+}
+
+.bubble .content code {
+  padding: 2px 6px; /* 优化行内代码内边距（原6px 8px→2px 6px） */
+  font-size: 12px; /* 缩小行内代码字体（新增） */
+  color: #dc2626; /* 新增代码文字色（红色系突出） */
+}
+
+.bubble .content pre {
+  padding: 12px 16px; /* 优化多行代码内边距（原6px 8px→12px 16px） */
+  margin: 8px 0; /* 新增上下外边距 */
+  overflow-x: auto; /* 新增横向滚动（避免撑破气泡） */
+  border-left: 3px solid var(--primary-500); /* 新增左侧边框（突出代码块） */
+  font-size: 12px; /* 缩小多行代码字体（新增） */
+  line-height: 1.6; /* 优化行高（新增） */
+}
+
+/* 9. 打字动画样式（整合原有+优化） */
+.bubble.typing {
+  position: relative;
+  min-width: 80px; /* 加宽最小宽度（原60px→80px） */
+  padding: 12px 24px 12px 16px; /* 优化内边距（给dots留空间） */
+  background: var(--ai-bg); /* 沿用原AI底色 */
+  animation: typingShake 1.5s ease-in-out infinite; /* 新增气泡抖动动画（模拟思考） */
+}
+
+.bubble.typing .content {
+  color: var(--gray-500); /* 优化文字色（原0.7→统一变量） */
+}
+
+.bubble.typing::after {
+  content: '';
+  position: absolute;
+  right: 12px; /* 优化位置（原10px→12px） */
+  bottom: 14px; /* 优化位置（原8px→14px） */
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gray-500); /* 优化dots色（统一变量） */
+  box-shadow: 14px 0 0 var(--gray-500), 28px 0 0 var(--gray-500);
+  opacity: 0.8; /* 新增透明度（更柔和） */
+}
+
+.bubble.typing::before {
+  content: '';
+  position: absolute;
+  right: 12px; /* 优化位置（原10px→12px） */
+  bottom: 14px; /* 优化位置（原8px→14px） */
+  width: 8px; /* 优化大小（原6px→8px） */
+  height: 8px; /* 优化大小（原6px→8px） */
+  border-radius: 50%;
+  background: var(--primary-500); /* 高亮dot用主色（新增） */
+  animation: dots 1.2s steps(3, end) infinite; /* 放慢动画（原1s→1.2s，更自然） */
+}
+
+/* 10. 思路样式（整合原有+优化） */
+.thoughts {
+  margin-top: 8px; /* 保留原有上外边距 */
+  font-size: 12px; /* 保留原有字体大小 */
+  color: var(--gray-500); /* 沿用原文字色 */
+  font-style: italic; /* 保留原有斜体 */
+  padding: 6px 10px; /* 优化内边距（原仅左10px→上下6px） */
+  border-left: 3px solid var(--primary-300); /* 优化边框色（统一变量） */
+  background: rgba(79, 70, 229, 0.03); /* 新增轻微背景色（提升层次） */
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0; /* 新增右侧圆角（更柔和） */
+}
+
+.thoughts::before {
+  content: '\1F4A1'; /* 保留原有灯泡图标 */
+  margin-right: 6px;
+  font-style: normal; /* 保留原有非斜体 */
+  color: var(--primary-500); /* 图标色与主色一致（新增） */
+}
+
+/* 11. 输入区样式（整合原有+优化） */
+.input-area {
+  display: flex;
+  gap: var(--spacing-sm); /* 优化间距（原8px→统一变量） */
+  padding: 16px; /* 优化内边距（原12px→16px） */
+  border-top: 1px solid var(--gray-200); /* 沿用原分割线色 */
+  background: linear-gradient(180deg, #fff, #fafbfc); /* 新增轻微渐变（与头部呼应） */
+}
+
+.input-area input {
+  flex: 1; /* 保留原有占满剩余空间 */
+  padding: 12px 16px; /* 优化内边距（原10px 12px→12px 16px） */
+  border-radius: var(--radius-lg); /* 优化圆角（原8px→20px） */
+  border: 1px solid var(--gray-300); /* 沿用原边框色 */
+  font-size: 14px; /* 统一字体大小（新增） */
+  transition: all 0.2s ease; /* 新增过渡效果 */
+  outline: none; /* 新增清除默认聚焦轮廓 */
+}
+
+/* 输入框聚焦效果（新增） */
+.input-area input:focus {
+  border-color: var(--primary-500);
+  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.1); /* 外发光突出聚焦 */
+  background: #fff;
+}
+
+/* 输入框占位符样式（新增） */
+.input-area input::placeholder {
+  color: var(--gray-500);
+  font-weight: 400;
+}
+
+.input-area button {
+  padding: 12px 20px; /* 优化内边距（原10px 14px→12px 20px） */
+  border-radius: var(--radius-lg); /* 优化圆角（原8px→20px） */
+  border: none; /* 保留原有无边框 */
+  background: linear-gradient(135deg, var(--primary-500), var(--primary-600)); /* 优化渐变（统一变量） */
+  color: white; /* 保留原有白色文字 */
+  cursor: pointer; /* 保留原有指针样式 */
+  font-size: 14px; /* 统一字体大小（新增） */
+  font-weight: 600; /* 新增字体加粗 */
+  transition: all 0.2s ease; /* 新增过渡效果 */
+  display: flex; /* 新增flex布局（支持图标+文字） */
+  align-items: center; /* 新增垂直居中 */
+  justify-content: center; /* 新增水平居中 */
+  gap: 4px; /* 新增图标与文字间距 */
+}
+
+/* 按钮hover效果（新增） */
+.input-area button:hover {
+  background: linear-gradient(135deg, var(--primary-600), #3730a3);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.15);
+}
+
+/* 按钮点击效果（新增） */
+.input-area button:active {
+  transform: translateY(0);
+  box-shadow: var(--shadow-sm);
+}
+
+/* 12. 消息时间戳（新增，hover显示） */
+.msg .timestamp {
+  font-size: 10px;
+  color: var(--gray-500);
+  margin: 0 4px;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.msg.user .timestamp {
+  order: 1; /* 用户消息时间戳在头像左侧（新增） */
+}
+
+.msg:hover .timestamp {
+  opacity: 1; /* hover时显示时间戳（新增） */
+}
+
+/* 13. 关键动画定义（新增/优化） */
+@keyframes fadeInUp {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dots {
+  0% { transform: translateX(0); opacity: 1; }
+  33% { transform: translateX(0); opacity: 1; }
+  34% { transform: translateX(0); opacity: 0; }
+  66% { transform: translateX(14px); opacity: 0; }
+  67% { transform: translateX(14px); opacity: 1; }
+  100% { transform: translateX(28px); opacity: 1; }
+}
+
+@keyframes typingShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-1px); }
+  75% { transform: translateX(1px); }
+}
+
