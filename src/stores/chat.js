@@ -14,17 +14,10 @@ export const useChatStore = defineStore('chat', () => {
     return 's_' + Date.now().toString(36) + Math.random().toString(36).slice(2,8)
   }
 
-  // 初始化：首次访问时生成 session 并保存到 localStorage（前端管理）
+  // 初始化：不在首次调用时生成 sessionId，等待后端返回后再保存（后端负责创建会话）
   const initSession = async () => {
-    if (sessionId.value) return sessionId.value
-    try {
-      const id = generateSessionId()
-      sessionId.value = id
-      try { localStorage.setItem('chat_session_id', id) } catch (e) {}
-      return id
-    } catch (e) {
-      return null
-    }
+    // 如果已有 sessionId（来自 localStorage），直接返回；否则返回 null，不主动生成
+    return sessionId.value || null
   }
 
   const MESSAGES_KEY = 'chat_messages'
@@ -42,6 +35,16 @@ export const useChatStore = defineStore('chat', () => {
   }
 
   const messages = ref(loadMessages())
+  const latestReferences = ref([])
+
+  const stripRefTags = (text) => {
+    try {
+      if (!text || typeof text !== 'string') return text
+      return text.replace(/<ref[\s\S]*?<\/ref>/gi, '').trim()
+    } catch (e) {
+      return text
+    }
+  }
 
   const persistMessages = () => {
     try { localStorage.setItem(MESSAGES_KEY, JSON.stringify(messages.value)) } catch (e) {}
@@ -74,29 +77,46 @@ export const useChatStore = defineStore('chat', () => {
       let thoughts = null
 
       const onEvent = (evt) => {
-        // 解析事件：支持字符串或对象
-        let newText = ''
-        let newThoughts = null
+        let eventName = null
+        let payload = null
+
         if (typeof evt === 'string') {
-          newText = evt
+          payload = evt
+        } else if (evt && typeof evt === 'object' && ('event' in evt || 'data' in evt)) {
+          eventName = evt.event || null
+          payload = evt.data || evt
         } else {
-          newText = evt?.data?.response || evt?.response || evt?.delta || evt?.content || evt?.text || ''
-          newThoughts = evt?.data?.thoughts || evt?.thoughts || evt?.thought || null
+          payload = evt
         }
 
-        // 更新 thoughts（展示为小提示或折叠内容）
-        if (newThoughts) {
-          thoughts = newThoughts
-          // attach to message object
-          messages.value[placeholderIndex].thoughts = thoughts
+        // 支持后端发送的 complete 事件（包含 answer 和 references）
+        if (eventName === 'complete' || payload?.type === 'complete') {
+          const data = payload?.data || payload
+          const finalAnswer = data?.answer || assembled || ''
+          const cleaned = stripRefTags(finalAnswer)
+          messages.value[placeholderIndex].content = cleaned
+          messages.value[placeholderIndex].type = 'complete'
+          if (Array.isArray(data?.references)) {
+            messages.value[placeholderIndex].references = data.references
+            latestReferences.value = data.references
+          }
+          if (data?.thoughts) {
+            messages.value[placeholderIndex].thoughts = data.thoughts
+          }
+          persistMessages()
+          return
         }
+
+        // 普通消息（增量或全量文本）
+        let newText = ''
+        let newThoughts = null
+        newText = payload?.data?.response || payload?.response || payload?.delta || payload?.content || payload?.text || payload || ''
+        newThoughts = payload?.data?.thoughts || payload?.thoughts || payload?.thought || null
 
         if (!newText) return
 
-        // 如果是首次收到内容，清空占位符
         if (messages.value[placeholderIndex].content === '正在生成回复...') messages.value[placeholderIndex].content = ''
 
-        // 处理后端可能返回的“全量文本”或“增量文本”策略
         if (assembled && newText.startsWith(assembled)) {
           const suffix = newText.slice(assembled.length)
           if (suffix) {
@@ -104,9 +124,13 @@ export const useChatStore = defineStore('chat', () => {
             assembled += suffix
           }
         } else {
-          // 非包含关系，直接替换为最新文本（防止重复）
           messages.value[placeholderIndex].content = newText
           assembled = newText
+        }
+
+        if (newThoughts) {
+          thoughts = newThoughts
+          messages.value[placeholderIndex].thoughts = thoughts
         }
 
         persistMessages()
@@ -114,7 +138,8 @@ export const useChatStore = defineStore('chat', () => {
 
       const res = await apiSend(text, messages.value, sessionId.value, true, onEvent)
 
-      const finalReply = res?.reply || assembled || '抱歉，未收到回复。'
+      let finalReply = res?.reply || assembled || '抱歉，未收到回复。'
+      finalReply = stripRefTags(finalReply)
       messages.value[placeholderIndex].content = finalReply
       if (res?.sessionId) saveSession(res.sessionId)
       persistMessages()
@@ -125,5 +150,5 @@ export const useChatStore = defineStore('chat', () => {
     }
   }
 
-  return { messages, addMessage, sendMessage, sessionId, initSession, saveSession, clearHistory }
+  return { messages, addMessage, sendMessage, sessionId, initSession, saveSession, clearHistory, latestReferences }
 })

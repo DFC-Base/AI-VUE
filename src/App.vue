@@ -1,6 +1,6 @@
 <template>
   <div class="app">
-    <div class="header">AI 聊天助手</div>
+    <div class="header"  style="text-align: center;">东方翠AI知识库</div>
     <chat-panel />
   </div>
 </template>

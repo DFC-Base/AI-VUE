@@ -8,10 +8,25 @@
     </div>
     <div class="chat-window" ref="win">
       <div v-for="(m, i) in store.messages" :key="i" :class="['msg', m.role]">
-        <div class="avatar" :class="m.role">{{ m.role === 'user' ? '你' : 'AI' }}</div>
+        <div class="avatar" :class="m.role">
+          <template v-if="m.role === 'assistant'">
+            <img src="/src/img/logo1.png" alt="logo" @error="logoAvailable = false" @load="logoAvailable = true" v-if="logoAvailable" />
+            <span class="label" v-else>AI</span>
+          </template>
+          <template v-else>你</template>
+        </div>
         <div :class="['bubble', { typing: m.content === '正在生成回复...' }]">
           <div class="content">{{ m.content }}</div>
           <div v-if="m.thoughts" class="thoughts">思路：{{ m.thoughts }}</div>
+          <div v-if="m.references && m.references.length && m.type === 'complete'" class="references" style="margin-top:8px;padding-top:8px;border-top:1px dashed #eee">
+            <div style="font-size:12px;color:#444;margin-bottom:6px">引用文档：</div>
+            <ul style="padding-left:18px;margin:0">
+              <li v-for="(r, idx) in m.references" :key="idx" style="margin-bottom:6px;font-size:13px">
+                <a :href="r.downloadUrl" target="_blank" rel="noopener noreferrer" style="color:#1583ff">{{ r.docName || r.name || '文档' }}</a>
+                <a :href="r.downloadUrl" target="_blank" rel="noopener noreferrer" style="margin-left:8px;font-size:12px;color:#666">下载</a>
+              </li>
+            </ul>
+          </div>
         </div>
       </div>
     </div>
@@ -31,6 +46,7 @@ const store = useChatStore()
 const text = ref('')
 const win = ref(null)
 const sending = ref(false)
+const logoAvailable = ref(true) // 全局 logo 可用标记，图片加载失败时回退为文字
 
 const scrollToBottom = () => {
   nextTick(() => {
@@ -60,7 +76,7 @@ watch( store.messages, () => {
 
 const onClearHistory = async () => {
   if (!confirm('确认要清除聊天历史吗？此操作不可撤销。')) return
-  store.clearHistory()
+ localStorage.removeItem('chat_session_id'); // 清空所有 sessionStorage 数据
   // 刷新页面以确保 UI 与状态完全重置
   store.clearHistory()
   scrollToBottom()
